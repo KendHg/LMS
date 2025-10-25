@@ -34,12 +34,12 @@
                                 <input id="filterCourseName" class="form-control" placeholder="Type course title..." />
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Filter by email</label>
-                                <input id="filterEmail" class="form-control" placeholder="Type email..." />
+                                <label class="form-label">Filter from (YYYY-MM-DD)</label>
+                                <input id="filterFrom" type="date" class="form-control" />
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Filter by address</label>
-                                <input id="filterAddress" class="form-control" placeholder="Type address..." />
+                                <label class="form-label">Filter to (YYYY-MM-DD)</label>
+                                <input id="filterTo" type="date" class="form-control" />
                             </div>
                             <div class="col-md-1 d-flex align-items-end">
                                 <button id="clearCourseFilters" class="btn btn-secondary w-100">Clear</button>
@@ -128,8 +128,8 @@
 
         function applyFilters() {
             const nameFilter = (document.getElementById('filterCourseName').value || '').toLowerCase();
-            const emailFilter = (document.getElementById('filterEmail').value || '').toLowerCase();
-            const addressFilter = (document.getElementById('filterAddress').value || '').toLowerCase();
+            const fromFilter = (document.getElementById('filterFrom').value || '');
+            const toFilter = (document.getElementById('filterTo').value || '');
 
             const filtered = allCourses.filter(c => {
                 // filter by title substring
@@ -138,16 +138,22 @@
                     if (!title.includes(nameFilter)) return false;
                 }
 
-                // filter by email substring (if field exists)
-                if (emailFilter) {
-                    const email = (c.p_email || c.p_creator_email || '').toLowerCase();
-                    if (!email.includes(emailFilter)) return false;
+                // filter by date period (start/end)
+                if (fromFilter) {
+                    // compare course start date (prefer p_start_date)
+                    const courseStart = c.p_start_date || c.p_created_date || null;
+                    if (!courseStart) return false;
+                    // normalize to YYYY-MM-DD
+                    const cs = courseStart.split(' ')[0];
+                    if (cs < fromFilter) return false;
                 }
 
-                // filter by address substring (if field exists)
-                if (addressFilter) {
-                    const addr = (c.p_alamat || c.p_address || '').toLowerCase();
-                    if (!addr.includes(addressFilter)) return false;
+                if (toFilter) {
+                    // compare course end date (prefer p_end_date)
+                    const courseEnd = c.p_end_date || c.p_start_date || c.p_created_date || null;
+                    if (!courseEnd) return false;
+                    const ce = courseEnd.split(' ')[0];
+                    if (ce > toFilter) return false;
                 }
 
                 return true;
@@ -159,17 +165,17 @@
         // wire filter inputs
         document.addEventListener('DOMContentLoaded', function() {
             const nameInput = document.getElementById('filterCourseName');
-            const emailInput = document.getElementById('filterEmail');
-            const addressInput = document.getElementById('filterAddress');
+            const fromInput = document.getElementById('filterFrom');
+            const toInput = document.getElementById('filterTo');
             const clearBtn = document.getElementById('clearCourseFilters');
 
             if (nameInput) nameInput.addEventListener('input', applyFilters);
-            if (emailInput) emailInput.addEventListener('input', applyFilters);
-            if (addressInput) addressInput.addEventListener('input', applyFilters);
+            if (fromInput) fromInput.addEventListener('change', applyFilters);
+            if (toInput) toInput.addEventListener('change', applyFilters);
             if (clearBtn) clearBtn.addEventListener('click', function() {
                 if (nameInput) nameInput.value = '';
-                if (emailInput) emailInput.value = '';
-                if (addressInput) addressInput.value = '';
+                if (fromInput) fromInput.value = '';
+                if (toInput) toInput.value = '';
                 applyFilters();
             });
         });
