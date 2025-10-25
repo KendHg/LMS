@@ -29,17 +29,9 @@
 
                         <!-- Simple filters -->
                         <div class="row mb-3">
-                            <div class="col-md-4">
+                            <div class="col-md-10">
                                 <label class="form-label">Filter by group name</label>
                                 <input id="filterGroupName" class="form-control" placeholder="Type group name..." />
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label">Period from</label>
-                                <input id="filterFrom" type="date" class="form-control" />
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label">Period to</label>
-                                <input id="filterTo" type="date" class="form-control" />
                             </div>
                             <div class="col-md-2 d-flex align-items-end">
                                 <button id="clearFilters" class="btn btn-secondary w-100">Clear</button>
@@ -136,8 +128,6 @@
 
         function applyFilters() {
             const nameFilter = (document.getElementById('filterGroupName').value || '').toLowerCase();
-            const from = document.getElementById('filterFrom').value;
-            const to = document.getElementById('filterTo').value;
 
             const filtered = allGroups.filter(g => {
                 // filter by name substring
@@ -146,14 +136,7 @@
                     if (!name.includes(nameFilter)) return false;
                 }
 
-                // filter by created date if available
-                if (from || to) {
-                    const created = g.group_creadate ? g.group_creadate.split(' ')[0] : null; // assume 'YYYY-mm-dd ...'
-                    if (created) {
-                        if (from && created < from) return false;
-                        if (to && created > to) return false;
-                    }
-                }
+                // (no date filtering - only name filter remains)
 
                 return true;
             });
