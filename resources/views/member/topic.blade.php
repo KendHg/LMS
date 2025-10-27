@@ -104,6 +104,14 @@
           <div class="card">
             <div class="card-body">
             <h4 class="card-title">Course</h4>
+            <!-- Content grouping filters -->
+            <div id="content-filters" class="mb-3">
+                <label class="me-3"><input type="checkbox" class="content-filter" value="materi" checked> Materi</label>
+                <label class="me-3"><input type="checkbox" class="content-filter" value="assessment" checked> Penilaian / Ujian</label>
+                <label class="me-3"><input type="checkbox" class="content-filter" value="feedback" checked> Umpan balik & Hasil</label>
+                <label class="me-3"><input type="checkbox" class="content-filter" value="certificate" checked> Sertifikasi</label>
+            </div>
+
             <div id="accordion-container">
                 <!-- Accordion items will be dynamically added here -->
             </div>
@@ -197,6 +205,13 @@
     // `).join('');
     // }
 
+                    // After rendering all topics, wire filter checkboxes
+                    const filterCheckboxes = document.querySelectorAll('.content-filter');
+                    filterCheckboxes.forEach(cb => cb.addEventListener('change', applyContentFilters));
+
+                    // Apply initial filters (show all by default since all checkboxes are checked)
+                    applyContentFilters();
+
     // function getStarRating(rating) {
     //     return Array(5).fill(0).map((_, index) =>
     //         `<i class="bi ${index < rating ? 'bi-star-fill' : 'bi-star'} text-warning"></i>`
@@ -204,6 +219,48 @@
     // }
 
     // function formatDate(dateString) {
+
+    // Determine category using explicit matching for expected titles
+    function determineCategory(subtopic) {
+        const jenis = (subtopic.st_jenis || '').toLowerCase();
+        const name = (subtopic.st_name || '').toLowerCase();
+
+        // Exact / substring mappings for this project's content
+        // Materi examples: "p1a modul instalasi", "p2a pengenalan tools", any 'modul'
+        if (name.includes('p1a modul') || name.includes('p2a pengenalan') || jenis.includes('modul') || name.includes('modul')) return 'materi';
+
+        // Assessment examples: Pretest, Posttest, P2b Task : Review Tools, any test/task
+        if (name.includes('pretest') || name.includes('posttest') || name.includes('p2b task') || name.includes('task') || jenis.includes('test') || jenis.includes('task')) return 'assessment';
+
+        // Feedback / results: Feedback P1, Feedback p2, Hasil Review Tools
+        if (name.includes('feedback') || name.includes('hasil review') || jenis.includes('feedback')) return 'feedback';
+
+        // Certificate: Certificate of Completion
+        if (name.includes('certificate') || jenis.includes('certificate') || name.includes('sertifikat') || name.includes('sertifikasi')) return 'certificate';
+
+        // Fallback: materi
+        return 'materi';
+    }
+
+    // Apply filters by toggling LI visibility based on checked boxes
+    function applyContentFilters() {
+        const checked = Array.from(document.querySelectorAll('.content-filter:checked')).map(i => i.value);
+        const container = document.getElementById('accordion-container');
+        if (!container) return;
+
+        const lists = container.querySelectorAll('.accordion-body ul');
+        lists.forEach(ul => {
+            const items = ul.querySelectorAll('li');
+            items.forEach(li => {
+                const cat = li.getAttribute('data-category') || 'materi';
+                if (checked.length === 0 || checked.includes(cat)) {
+                    li.style.display = '';
+                } else {
+                    li.style.display = 'none';
+                }
+            });
+        });
+    }
     //     return new Date(dateString).toLocaleDateString('en-US', {
     //         year: 'numeric',
     //         month: 'long',
@@ -404,22 +461,24 @@
                         body.style.display = 'none'; // Initially hidden
                         const list = document.createElement('ul');
 
-                            // Add subtopics to the list
+                            // Add subtopics to the list and annotate with category for filtering
                             topic.subtopics.forEach(subtopic => {
+                                const cat = determineCategory(subtopic);
+
                                 if(subtopic.st_jenis=='Task Collection') {
-                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/hand.png')}}">
+                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/hand.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else if(subtopic.st_jenis=='Modul') {
-                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/office-material.png')}}">
+                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/office-material.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else if(subtopic.st_jenis=='Certificate') {
-                                    list.innerHTML += `<li><a href="{{ url('member/certificate') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/certificate-icon.png')}}">
+                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/certificate') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/certificate-icon.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else {
-                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/doc-checkmark.png')}}">
+                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/doc-checkmark.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 }
