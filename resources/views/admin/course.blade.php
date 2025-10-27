@@ -51,6 +51,31 @@
                             </div>
                         </div>
 
+                        <!-- Grouping filters (materi / penilaian / feedback / sertifikasi) -->
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label class="form-label">Group by content</label>
+                                <div class="d-flex gap-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="filterGroupMateri">
+                                        <label class="form-check-label" for="filterGroupMateri">Materi pembelajaran (e.g. P1a Modul Instalasi, P2a Pengenalan Tools)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="filterGroupAssessment">
+                                        <label class="form-check-label" for="filterGroupAssessment">Penilaian / Ujian (e.g. Pretest, Posttest, P2b Task)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="filterGroupFeedback">
+                                        <label class="form-check-label" for="filterGroupFeedback">Umpan balik & Hasil (Feedback P1/P2, Hasil Review Tools)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="filterGroupCertificate">
+                                        <label class="form-check-label" for="filterGroupCertificate">Sertifikasi (Certificate of Completion)</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Table with stripped rows -->
                         <table class="table" id="userDataTable">
                             <thead>
@@ -136,29 +161,92 @@
             const fromFilter = (document.getElementById('filterFrom').value || '');
             const toFilter = (document.getElementById('filterTo').value || '');
 
+            // grouping checkboxes
+            const gMateri = document.getElementById('filterGroupMateri') ? document.getElementById('filterGroupMateri').checked : false;
+            const gAssessment = document.getElementById('filterGroupAssessment') ? document.getElementById('filterGroupAssessment').checked : false;
+            const gFeedback = document.getElementById('filterGroupFeedback') ? document.getElementById('filterGroupFeedback').checked : false;
+            const gCertificate = document.getElementById('filterGroupCertificate') ? document.getElementById('filterGroupCertificate').checked : false;
+
+            const anyGroupSelected = gMateri || gAssessment || gFeedback || gCertificate;
+
+            // helper to extract topic titles from a course object (tolerant lookup)
+            function extractTopicTitles(course) {
+                const possible = course.topics || course.p_topics || course.topics_list || course.product_topics || course.topics || null;
+                let titles = [];
+                if (Array.isArray(possible)) {
+                    titles = possible.map(t => {
+                        if (typeof t === 'string') return t;
+                        return (t.title || t.name || t.topic_name || '').toString();
+                    }).filter(Boolean);
+                }
+                return titles.map(s => s.toLowerCase());
+            }
+
+            // keywords per group (lowercase)
+            const materiKeys = ['p1a', 'p1', 'modul instalasi', 'p2a', 'pengenalan tools', 'modul'];
+            const assessmentKeys = ['pretest', 'posttest', 'p2b', 'task', 'test', 'quiz', 'evaluation'];
+            const feedbackKeys = ['feedback', 'hasil', 'review', 'hasil review'];
+            const certificateKeys = ['certificate', 'certificate of completion', 'sertifikat', 'completion'];
+
+            function matchAny(strLower, keys) {
+                return keys.some(k => strLower.includes(k));
+            }
+
             const filtered = allCourses.filter(c => {
                 // filter by title substring
                 if (nameFilter) {
-                    const title = (c.p_judul || '').toLowerCase();
+                    const title = (c.p_judul || c.p_deskripsi || '').toLowerCase();
                     if (!title.includes(nameFilter)) return false;
                 }
 
                 // filter by date period (start/end)
                 if (fromFilter) {
-                    // compare course start date (prefer p_start_date)
                     const courseStart = c.p_start_date || c.p_created_date || null;
                     if (!courseStart) return false;
-                    // normalize to YYYY-MM-DD
                     const cs = courseStart.split(' ')[0];
                     if (cs < fromFilter) return false;
                 }
-
                 if (toFilter) {
-                    // compare course end date (prefer p_end_date)
                     const courseEnd = c.p_end_date || c.p_start_date || c.p_created_date || null;
                     if (!courseEnd) return false;
                     const ce = courseEnd.split(' ')[0];
                     if (ce > toFilter) return false;
+                }
+
+                // grouping filters: if any group selected, course must match at least one selected group
+                if (anyGroupSelected) {
+                    const topicTitles = extractTopicTitles(c);
+                    // also prepare a fallback string from course title/description
+                    const fallback = ((c.p_judul || '') + ' ' + (c.p_deskripsi || '')).toLowerCase();
+
+                    let hasMateri = false;
+                    let hasAssessment = false;
+                    let hasFeedback = false;
+                    let hasCertificate = false;
+
+                    // check topics first
+                    if (topicTitles.length > 0) {
+                        const joined = topicTitles.join(' ');
+                        hasMateri = matchAny(joined, materiKeys);
+                        hasAssessment = matchAny(joined, assessmentKeys);
+                        hasFeedback = matchAny(joined, feedbackKeys);
+                        hasCertificate = matchAny(joined, certificateKeys);
+                    } else {
+                        // fallback to title/description
+                        hasMateri = matchAny(fallback, materiKeys);
+                        hasAssessment = matchAny(fallback, assessmentKeys);
+                        hasFeedback = matchAny(fallback, feedbackKeys);
+                        hasCertificate = matchAny(fallback, certificateKeys);
+                    }
+
+                    // determine if the course satisfies at least one selected group
+                    let ok = false;
+                    if (gMateri && hasMateri) ok = true;
+                    if (gAssessment && hasAssessment) ok = true;
+                    if (gFeedback && hasFeedback) ok = true;
+                    if (gCertificate && hasCertificate) ok = true;
+
+                    if (!ok) return false;
                 }
 
                 return true;
@@ -173,14 +261,26 @@
             const fromInput = document.getElementById('filterFrom');
             const toInput = document.getElementById('filterTo');
             const clearBtn = document.getElementById('clearCourseFilters');
+            const gMateri = document.getElementById('filterGroupMateri');
+            const gAssessment = document.getElementById('filterGroupAssessment');
+            const gFeedback = document.getElementById('filterGroupFeedback');
+            const gCertificate = document.getElementById('filterGroupCertificate');
 
             if (nameInput) nameInput.addEventListener('input', applyFilters);
             if (fromInput) fromInput.addEventListener('change', applyFilters);
             if (toInput) toInput.addEventListener('change', applyFilters);
+            if (gMateri) gMateri.addEventListener('change', applyFilters);
+            if (gAssessment) gAssessment.addEventListener('change', applyFilters);
+            if (gFeedback) gFeedback.addEventListener('change', applyFilters);
+            if (gCertificate) gCertificate.addEventListener('change', applyFilters);
             if (clearBtn) clearBtn.addEventListener('click', function() {
                 if (nameInput) nameInput.value = '';
                 if (fromInput) fromInput.value = '';
                 if (toInput) toInput.value = '';
+                if (gMateri) gMateri.checked = false;
+                if (gAssessment) gAssessment.checked = false;
+                if (gFeedback) gFeedback.checked = false;
+                if (gCertificate) gCertificate.checked = false;
                 applyFilters();
             });
         });
