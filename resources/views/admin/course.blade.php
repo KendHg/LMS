@@ -26,6 +26,11 @@
                 <div class="card">
                     <div class="card-body" style="overflow-x:auto">
                         <h5 class="card-title">Course</h5>
+                        <!-- Hide the simple-datatables built-in search box on this page -->
+                        <style>
+                            /* Scope to this card to avoid hiding search on other pages */
+                            .card-body .dataTable-top .dataTable-search { display: none !important; }
+                        </style>
 
                         <!-- Simple filters -->
                         <div class="row mb-3">
