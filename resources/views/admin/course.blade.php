@@ -26,11 +26,6 @@
                 <div class="card">
                     <div class="card-body" style="overflow-x:auto">
                         <h5 class="card-title">Course</h5>
-                        <!-- Hide the simple-datatables built-in search box on this page -->
-                        <style>
-                            /* Scope to this card to avoid hiding search on other pages */
-                            .card-body .dataTable-top .dataTable-search { display: none !important; }
-                        </style>
 
                         <!-- Simple filters -->
                         <div class="row mb-3">
@@ -50,8 +45,6 @@
                                 <button id="clearCourseFilters" class="btn btn-secondary w-100">Clear</button>
                             </div>
                         </div>
-
-                        <!-- grouping filters removed -->
 
                         <!-- Table with stripped rows -->
                         <table class="table" id="userDataTable">
@@ -147,13 +140,16 @@
 
                 // filter by date period (start/end)
                 if (fromFilter) {
+                    // compare course start date (prefer p_start_date)
                     const courseStart = c.p_start_date || c.p_created_date || null;
                     if (!courseStart) return false;
+                    // normalize to YYYY-MM-DD
                     const cs = courseStart.split(' ')[0];
                     if (cs < fromFilter) return false;
                 }
 
                 if (toFilter) {
+                    // compare course end date (prefer p_end_date)
                     const courseEnd = c.p_end_date || c.p_start_date || c.p_created_date || null;
                     if (!courseEnd) return false;
                     const ce = courseEnd.split(' ')[0];
