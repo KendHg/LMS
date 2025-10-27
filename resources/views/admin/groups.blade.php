@@ -27,16 +27,7 @@
                     <div class="card-body" style="overflow-x:auto">
                         <h5 class="card-title">Group</h5>
 
-                        <!-- Simple filters -->
-                        <div class="row mb-3">
-                            <div class="col-md-10">
-                                <label class="form-label">Filter by group name</label>
-                                <input id="filterGroupName" class="form-control" placeholder="Type group name..." />
-                            </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <button id="clearFilters" class="btn btn-secondary w-100">Clear</button>
-                            </div>
-                        </div>
+                        <!-- Filters removed: show full list -->
 
                         <!-- Table with stripped rows -->
                         <table class="table" id="userDataTable">
@@ -127,40 +118,11 @@
         }
 
         function applyFilters() {
-            const nameFilter = (document.getElementById('filterGroupName').value || '').toLowerCase();
-
-            const filtered = allGroups.filter(g => {
-                // filter by name substring
-                if (nameFilter) {
-                    const name = (g.group_name || '').toLowerCase();
-                    if (!name.includes(nameFilter)) return false;
-                }
-
-                // (no date filtering - only name filter remains)
-
-                return true;
-            });
-
-            updateTable(filtered);
+            // No client-side filters configured for Manage Group — show all fetched groups
+            updateTable(allGroups);
         }
 
-        // wire filter inputs
-        document.addEventListener('DOMContentLoaded', function() {
-            const nameInput = document.getElementById('filterGroupName');
-            const fromInput = document.getElementById('filterFrom');
-            const toInput = document.getElementById('filterTo');
-            const clearBtn = document.getElementById('clearFilters');
-
-            if (nameInput) nameInput.addEventListener('input', applyFilters);
-            if (fromInput) fromInput.addEventListener('change', applyFilters);
-            if (toInput) toInput.addEventListener('change', applyFilters);
-            if (clearBtn) clearBtn.addEventListener('click', function() {
-                nameInput.value = '';
-                fromInput.value = '';
-                toInput.value = '';
-                applyFilters();
-            });
-        });
+        // No filter input wiring required for Manage Group
 
         function updateTable(Data) {
             const tableBody = document.querySelector('.table tbody');
