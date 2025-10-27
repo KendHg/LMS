@@ -104,14 +104,6 @@
           <div class="card">
             <div class="card-body">
             <h4 class="card-title">Course</h4>
-            <!-- Content grouping filters -->
-            <div id="content-filters" class="mb-3">
-                <label class="me-3"><input type="checkbox" class="content-filter" value="materi" checked> Materi</label>
-                <label class="me-3"><input type="checkbox" class="content-filter" value="assessment" checked> Penilaian / Ujian</label>
-                <label class="me-3"><input type="checkbox" class="content-filter" value="feedback" checked> Umpan balik & Hasil</label>
-                <label class="me-3"><input type="checkbox" class="content-filter" value="certificate" checked> Sertifikasi</label>
-            </div>
-
             <div id="accordion-container">
                 <!-- Accordion items will be dynamically added here -->
             </div>
@@ -412,25 +404,22 @@
                         body.style.display = 'none'; // Initially hidden
                         const list = document.createElement('ul');
 
-                            // Add subtopics to the list and mark category
+                            // Add subtopics to the list
                             topic.subtopics.forEach(subtopic => {
-                                // Determine category for filtering
-                                const cat = determineCategory(subtopic);
-
                                 if(subtopic.st_jenis=='Task Collection') {
-                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/hand.png')}}">
+                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/hand.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else if(subtopic.st_jenis=='Modul') {
-                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/office-material.png')}}">
+                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/office-material.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else if(subtopic.st_jenis=='Certificate') {
-                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/certificate') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/certificate-icon.png')}}">
+                                    list.innerHTML += `<li><a href="{{ url('member/certificate') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/certificate-icon.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 } else {
-                                    list.innerHTML += `<li data-category="${cat}"><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/doc-checkmark.png')}}">
+                                    list.innerHTML += `<li><a href="{{ url('member/course/topic') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('public/assets/img/doc-checkmark.png')}}">
                                         <span>${subtopic.st_name}</span>
                                     </a></li>`;
                                 }
@@ -455,12 +444,6 @@
                         header.classList.toggle('active');
                     }
 
-                    // After rendering all topics, wire filter checkboxes
-                    const filterCheckboxes = document.querySelectorAll('.content-filter');
-                    filterCheckboxes.forEach(cb => cb.addEventListener('change', applyContentFilters));
-
-                    // Initially apply filters (checkboxes are checked by default)
-                    applyContentFilters();
                 } else {
                     console.error(data.message);
                 }
@@ -468,48 +451,5 @@
             .catch(error => {
                 console.error('Error:', error);
             });
-    }
-
-    // Helper: decide category based on st_jenis and st_name
-    function determineCategory(subtopic) {
-        const jenis = (subtopic.st_jenis || '').toLowerCase();
-        const name = (subtopic.st_name || '').toLowerCase();
-
-        // Materi: Modul and common learning materials
-        if (jenis.includes('modul') || jenis.includes('module')) return 'materi';
-
-        // Assessment: Task, Test, Pretest, Posttest
-        if (jenis.includes('task') || name.includes('pretest') || name.includes('posttest') || name.includes('test') || jenis.includes('test') ) return 'assessment';
-
-        // Feedback / Results
-        if (jenis.includes('feedback') || name.includes('feedback') || name.includes('hasil') || jenis.includes('task collection') && name.includes('hasil')) return 'feedback';
-
-        // Certificate
-        if (jenis.includes('certificate') || name.includes('certificate') || name.includes('sertificat') ) return 'certificate';
-
-        // Default: treat as materi for better discoverability
-        return 'materi';
-    }
-
-    // Apply filters by toggling LI visibility based on checked boxes
-    function applyContentFilters() {
-        const checked = Array.from(document.querySelectorAll('.content-filter:checked')).map(i => i.value);
-        const container = document.getElementById('accordion-container');
-        if (!container) return;
-
-        // For each list item inside accordion (all topics)
-        const lists = container.querySelectorAll('.accordion-body ul');
-        lists.forEach(ul => {
-            const items = ul.querySelectorAll('li');
-            items.forEach(li => {
-                const cat = li.getAttribute('data-category') || 'materi';
-                // show if its category is in checked set
-                if (checked.length === 0 || checked.includes(cat)) {
-                    li.style.display = '';
-                } else {
-                    li.style.display = 'none';
-                }
-            });
-        });
     }
 </script>
