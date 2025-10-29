@@ -103,6 +103,17 @@
                 <div class="card">
                     <div class="card-body" style="overflow-x:auto">
                         <h4 class="card-title">Course</h4>
+                        <!-- Simple grouping controls for admin (All/Materi/Penilaian/Feedback/Sertifikat) -->
+                        <div id="simple-group-controls" style="margin:8px 20px 12px 20px;">
+                            <div class="btn-group" role="group" aria-label="Grouping buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm group-btn active" data-cat="all">All</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm group-btn" data-cat="materi">Materi</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm group-btn" data-cat="assessment">Penilaian</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm group-btn" data-cat="feedback">Feedback</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm group-btn" data-cat="certificate">Sertifikat</button>
+                            </div>
+                        </div>
+
                         <div id="accordion-container">
                             <!-- Accordion items will be dynamically added here -->
                         </div>
@@ -149,6 +160,19 @@
             document.getElementById('course_title2').innerHTML = courseData.p_judul;
         }
 
+        // Lightweight category detector for subtopics (used by admin grouping)
+        function determineCategory(subtopic) {
+            const jenis = (subtopic.st_jenis || '').toLowerCase();
+            const name = (subtopic.st_name || '').toLowerCase();
+
+            if (name.includes('p1a modul') || name.includes('p2a pengenalan') || jenis.includes('modul') || name.includes('modul')) return 'materi';
+            if (name.includes('pretest') || name.includes('posttest') || name.includes('p2b task') || name.includes('task') || jenis.includes('test') || jenis.includes('task')) return 'assessment';
+            if (name.includes('feedback') || name.includes('hasil review') || jenis.includes('feedback')) return 'feedback';
+            if (name.includes('certificate') || jenis.includes('certificate') || name.includes('sertifikat') || name.includes('sertifikasi')) return 'certificate';
+
+            return 'materi';
+        }
+
         function getData(id) {
         axios.get(apiUrl + `/topic-subtopic/${id}`, {
                 headers: {
@@ -180,26 +204,18 @@
                         body.style.display = 'none'; // Initially hidden
                         const list = document.createElement('ul');
 
-                            // Add subtopics to the list
+                            // Add subtopics to the list and annotate data-category for grouping
                             topic.subtopics.forEach(subtopic => {
-                                if(subtopic.st_jenis=='Task Collection') {
-                                    list.innerHTML += `<li><a href="{{ url('admin/view_course') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('assets/img/hand.png')}}">
-                                        <span>${subtopic.st_name}</span>
-                                    </a></li>`;
-                                } else if(subtopic.st_jenis=='Modul') {
-                                    list.innerHTML += `<li><a href="{{ url('admin/view_course') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('assets/img/office-material.png')}}">
-                                        <span>${subtopic.st_name}</span>
-                                    </a></li>`;
-                                } else if(subtopic.st_jenis=='Certificate') {
-                                    list.innerHTML += `<li><a href="{{ url('admin/certificate') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('assets/img/certificate-icon.png')}}">
-                                        <span>${subtopic.st_name}</span>
-                                    </a></li>`;
-                                } else {
-                                    list.innerHTML += `<li><a href="{{ url('admin/view_course') }}/${courseId}/${subtopic.st_id}"><img src="{{asset('assets/img/doc-checkmark.png')}}">
-                                        <span>${subtopic.st_name}</span>
-                                    </a></li>`;
-                            }
-                        });
+                                // determine category heuristically
+                                const cat = determineCategory(subtopic);
+                                let href = `{{ url('admin/view_course') }}/${courseId}/${subtopic.st_id}`;
+                                let icon = `{{asset('assets/img/doc-checkmark.png')}}`;
+                                if (subtopic.st_jenis == 'Task Collection') { icon = `{{asset('assets/img/hand.png')}}`; }
+                                if (subtopic.st_jenis == 'Modul') { icon = `{{asset('assets/img/office-material.png')}}`; }
+                                if (subtopic.st_jenis == 'Certificate') { icon = `{{asset('assets/img/certificate-icon.png')}}`; href = `{{ url('admin/certificate') }}/${courseId}/${subtopic.st_id}`; }
+
+                                list.innerHTML += `<li data-category="${cat}"><a href="${href}"><img src="${icon}"><span>${subtopic.st_name}</span></a></li>`;
+                            });
 
                         body.appendChild(list);
 
@@ -219,6 +235,31 @@
                         // Toggle the icon
                         header.classList.toggle('active');
                     }
+
+                    // Simple grouping: button handlers for admin
+                    const groupButtons = document.querySelectorAll('.group-btn');
+                    function setActiveButton(btn) {
+                        groupButtons.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    }
+
+                    groupButtons.forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const cat = this.getAttribute('data-cat');
+                            setActiveButton(this);
+                            // show/hide items
+                            const lists = container.querySelectorAll('.accordion-body ul');
+                            lists.forEach(ul => {
+                                ul.querySelectorAll('li').forEach(li => {
+                                    if (cat === 'all') {
+                                        li.style.display = '';
+                                    } else {
+                                        li.style.display = (li.getAttribute('data-category') === cat) ? '' : 'none';
+                                    }
+                                });
+                            });
+                        });
+                    });
                 } else {
                     console.error(data.message);
                 }
